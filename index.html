@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Alert Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; margin: 0; }
+
+    .pulse-ring {
+      animation: pulseRing 1.5s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+
+    .slide-in {
+      animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .notif-pop {
+      animation: notifPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes notifPop {
+      from { transform: translateX(100%) scale(0.8); opacity: 0; }
+      to { transform: translateX(0) scale(1); opacity: 1; }
+    }
+
+    .notif-exit {
+      animation: notifExit 0.3s ease-in forwards;
+    }
+    @keyframes notifExit {
+      to { transform: translateX(120%); opacity: 0; }
+    }
+
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-hover:hover { transform: translateY(-2px); }
+
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    .modal-backdrop {
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content {
+      animation: modalSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes modalSlide {
+      from { transform: scale(0.95) translateY(10px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app-wrapper" class="h-full w-full overflow-auto" style="background: #0f172a;">
+   <!-- Toast Notifications Area -->
+   <div id="toast-area" class="fixed top-4 right-4 z-50 flex flex-col gap-3 pointer-events-none" style="max-width: 360px;"></div><!-- Login Screen -->
+   <div id="login-screen" class="h-full w-full flex items-center justify-center relative" style="background: #0f172a;">
+    <button id="manager-login-btn" class="absolute top-6 right-6 flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all" style="background: #475569; color: #94a3b8;" onmouseover="this.style.background='#64748b'" onmouseout="this.style.background='#475569'"> <i data-lucide="shield" style="width:16px;height:16px;"></i> Manager Login </button> <!-- Manager Passcode Modal -->
+    <div id="manager-passcode-modal" class="fixed inset-0 z-40 hidden items-center justify-center modal-backdrop">
+     <div class="modal-content rounded-2xl p-6 w-full max-w-md mx-4" style="background: #1e293b; border: 1px solid #334155;">
+      <div class="flex items-center justify-between mb-5">
+       <h2 class="text-lg font-bold" style="color: #f1f5f9;">Manager Access</h2><button id="passcode-close" class="p-1 rounded-lg transition-colors" style="color: #64748b;" onmouseover="this.style.color='#f1f5f9'" onmouseout="this.style.color='#64748b'"> <i data-lucide="x" style="width:20px;height:20px;"></i> </button>
+      </div>
+      <p class="text-sm mb-4" style="color: #94a3b8;">Enter the manager passcode to continue</p>
+      <form id="passcode-form" class="flex flex-col gap-4">
+       <div>
+        <label for="passcode-input" class="block text-xs font-medium mb-2" style="color: #94a3b8;">Passcode</label> <input id="passcode-input" type="password" placeholder="Enter passcode..." class="w-full px-3 py-2.5 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;">
+       </div><button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold transition-all" style="background: #22d3ee; color: #0f172a;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'"> Access Manager Panel </button>
+      </form>
+     </div>
+    </div>
+    <div class="w-full max-w-md px-6">
+     <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style="background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);">
+       <i data-lucide="lock" style="width:32px;height:32px;color:#0f172a;"></i>
+      </div>
+      <h1 class="text-3xl font-bold mb-2" style="color: #f1f5f9;">Team Alert Hub</h1>
+      <p class="text-sm" style="color: #64748b;">Employee Login Portal</p>
+     </div>
+     <form id="login-form" class="flex flex-col gap-4">
+      <div>
+       <label for="login-name" class="block text-xs font-medium mb-2" style="color: #94a3b8;">Select Your Account</label> <select id="login-name" required class="w-full px-4 py-3 rounded-lg text-sm" style="background: #1e293b; border: 1px solid #334155; color: #f1f5f9;"> <option value="">-- Choose an employee --</option> </select>
+      </div><button type="submit" class="w-full py-3 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2" style="background: #22d3ee; color: #0f172a;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'"> <i data-lucide="log-in" style="width:18px;height:18px;"></i> Login </button>
+     </form>
+     <p class="text-center text-xs mt-6" style="color: #64748b;">Add employees from the Manager tab to login</p>
+    </div>
+   </div><!-- Manager Screen -->
+   <div id="manager-screen" class="h-full w-full overflow-auto hidden" style="background: #0f172a;">
+    <header class="w-full px-6 py-5 flex items-center justify-between" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-bottom: 1px solid #1e293b;">
+     <div>
+      <h1 id="app-title" class="text-2xl font-bold tracking-tight" style="color: #f1f5f9; font-family: 'Space Mono', monospace;">Team Alert Hub</h1>
+      <p id="app-subtitle" class="text-sm mt-1" style="color: #64748b;">Manage &amp; notify your team</p>
+     </div>
+     <div class="flex items-center gap-3">
+      <button id="logout-manager-btn" class="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all" style="background: #ef4444; color: #fff;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'"> <i data-lucide="log-out" style="width:18px;height:18px;"></i> Logout </button> <button id="add-btn" class="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all" style="background: #22d3ee; color: #0f172a;" onmouseover="this.style.background='#67e8f9'" onmouseout="this.style.background='#22d3ee'"> <i data-lucide="user-plus" style="width:18px;height:18px;"></i> Add Employee </button>
+     </div>
+    </header>
+    <div id="manager-content">
+     <!-- Stats Bar -->
+     <div class="w-full px-6 py-4 flex flex-wrap gap-4" style="background: #1e293b; border-bottom: 1px solid #334155;">
+      <div class="flex items-center gap-2">
+       <i data-lucide="users" style="width:16px;height:16px;color:#22d3ee;"></i> <span id="stat-total" class="text-sm font-medium" style="color: #94a3b8;">0 employees</span>
+      </div>
+      <div class="flex items-center gap-2">
+       <div class="status-dot" style="background: #4ade80;"></div><span id="stat-online" class="text-sm" style="color: #94a3b8;">0 online</span>
+      </div>
+      <div class="flex items-center gap-2">
+       <i data-lucide="bell" style="width:16px;height:16px;color:#fbbf24;"></i> <span id="stat-alerts" class="text-sm" style="color: #94a3b8;">0 alerts sent</span>
+      </div>
+     </div><!-- Broadcast Alert -->
+     <div class="w-full px-6 pt-5">
+      <div class="rounded-xl p-4 flex flex-col sm:flex-row gap-3" style="background: #1e293b; border: 1px solid #334155;">
+       <div class="flex items-center gap-2 shrink-0">
+        <i data-lucide="megaphone" style="width:20px;height:20px;color:#fbbf24;"></i> <span class="text-sm font-semibold" style="color: #f1f5f9;">Broadcast:</span>
+       </div><input id="broadcast-input" type="text" placeholder="Type a message to alert all employees..." class="flex-1 px-3 py-2 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;"> <button id="broadcast-btn" class="px-5 py-2 rounded-lg text-sm font-semibold transition-all shrink-0" style="background: #fbbf24; color: #0f172a;" onmouseover="this.style.background='#fcd34d'" onmouseout="this.style.background='#fbbf24'"> Send to All </button>
+      </div>
+     </div><!-- Employee Grid -->
+     <main class="w-full px-6 py-5">
+      <div id="employee-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="empty-state" class="flex flex-col items-center justify-center py-20 hidden">
+       <div class="rounded-full p-6 mb-4" style="background: #1e293b;">
+        <i data-lucide="users" style="width:48px;height:48px;color:#334155;"></i>
+       </div>
+       <p class="text-lg font-semibold" style="color: #475569;">No employees yet</p>
+       <p class="text-sm mt-1" style="color: #334155;">Click "Add Employee" to get started</p>
+      </div>
+     </main>
+    </div>
+   </div><!-- Employee Dashboard -->
+   <div id="employee-screen" class="h-full w-full overflow-auto hidden" style="background: #0f172a;">
+    <header class="w-full px-6 py-5 flex items-center justify-between" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border-bottom: 1px solid #1e293b;">
+     <div>
+      <h1 id="emp-greeting" class="text-2xl font-bold tracking-tight" style="color: #f1f5f9; font-family: 'Space Mono', monospace;">Welcome Back</h1>
+      <p id="emp-role-display" class="text-sm mt-1" style="color: #64748b;">Employee Dashboard</p>
+     </div><button id="logout-btn" class="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all" style="background: #ef4444; color: #fff;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'"> <i data-lucide="log-out" style="width:18px;height:18px;"></i> Logout </button>
+    </header>
+    <div class="w-full px-6 py-4 flex flex-wrap gap-4" style="background: #1e293b; border-bottom: 1px solid #334155;">
+     <div class="flex items-center gap-2">
+      <i data-lucide="bell" style="width:16px;height:16px;color:#22d3ee;"></i> <span id="emp-alerts-count" class="text-sm font-medium" style="color: #94a3b8;">0 alerts</span>
+     </div>
+     <div class="flex items-center gap-2">
+      <i data-lucide="check-circle" style="width:16px;height:16px;color:#4ade80;"></i> <span id="notif-status" class="text-sm" style="color: #94a3b8;">Notifications: Off</span>
+     </div>
+    </div>
+    <main class="w-full px-6 py-5">
+     <div class="mb-6 rounded-xl p-5" style="background: #1e293b; border: 2px dashed #334155; text-align: center;">
+      <button id="enable-notif-btn" class="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold transition-all" style="background: #22d3ee; color: #0f172a;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'"> <i data-lucide="bell-ring" style="width:18px;height:18px;"></i> Enable Browser Notifications </button>
+      <p class="text-xs mt-3" style="color: #64748b;">Receive instant alerts from team members</p>
+     </div>
+     <div class="mb-6">
+      <h2 class="text-lg font-bold mb-4" style="color: #f1f5f9;">Send Alert to Team</h2>
+      <div class="rounded-xl p-4" style="background: #1e293b; border: 1px solid #334155;">
+       <div class="mb-3">
+        <label for="emp-send-to" class="block text-xs font-medium mb-2" style="color: #94a3b8;">Select recipient:</label> <select id="emp-send-to" class="w-full px-3 py-2.5 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;"> <option value="">-- Choose a team member --</option> </select>
+       </div>
+       <div class="mb-3">
+        <label for="emp-send-msg" class="block text-xs font-medium mb-2" style="color: #94a3b8;">Message:</label> <input id="emp-send-msg" type="text" placeholder="Type your alert..." class="w-full px-3 py-2.5 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;">
+       </div><button id="emp-send-btn" class="w-full px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2" style="background: #22d3ee; color: #0f172a;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'"> <i data-lucide="send" style="width:16px;height:16px;"></i> Send Alert </button>
+      </div>
+     </div>
+     <div class="mb-5">
+      <h2 class="text-lg font-bold mb-4" style="color: #f1f5f9;">Your Recent Alerts</h2>
+      <div id="emp-alerts-list" class="space-y-3">
+       <div class="rounded-lg p-4 text-center" style="background: #1e293b; border: 1px solid #334155;">
+        <p class="text-sm" style="color: #64748b;">No alerts yet. Stay tuned!</p>
+       </div>
+      </div>
+     </div>
+    </main>
+   </div><!-- Add/Edit Modal -->
+   <div id="modal-overlay" class="fixed inset-0 z-40 hidden items-center justify-center modal-backdrop">
+    <div class="modal-content rounded-2xl p-6 w-full max-w-md mx-4" style="background: #1e293b; border: 1px solid #334155;">
+     <div class="flex items-center justify-between mb-5">
+      <h2 id="modal-title" class="text-lg font-bold" style="color: #f1f5f9;">Add Employee</h2><button id="modal-close" class="p-1 rounded-lg transition-colors" style="color: #64748b;" onmouseover="this.style.color='#f1f5f9'" onmouseout="this.style.color='#64748b'"> <i data-lucide="x" style="width:20px;height:20px;"></i> </button>
+     </div>
+     <form id="employee-form" class="flex flex-col gap-4">
+      <div>
+       <label for="emp-name" class="block text-xs font-medium mb-1.5" style="color: #94a3b8;">Full Name</label> <input id="emp-name" type="text" required placeholder="Jane Doe" class="w-full px-3 py-2.5 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;">
+      </div>
+      <div>
+       <label for="emp-role" class="block text-xs font-medium mb-1.5" style="color: #94a3b8;">Role / Department</label> <input id="emp-role" type="text" required placeholder="Marketing Lead" class="w-full px-3 py-2.5 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;">
+      </div>
+      <div>
+       <label for="emp-phone" class="block text-xs font-medium mb-1.5" style="color: #94a3b8;">Phone Number</label> <input id="emp-phone" type="tel" placeholder="+1 (555) 123-4567" class="w-full px-3 py-2.5 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;">
+      </div>
+      <div>
+       <label for="emp-status" class="block text-xs font-medium mb-1.5" style="color: #94a3b8;">Status</label> <select id="emp-status" class="w-full px-3 py-2.5 rounded-lg text-sm" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;"> <option value="online">Online</option> <option value="away">Away</option> <option value="offline">Offline</option> </select>
+      </div><input type="hidden" id="emp-edit-id" value="">
+      <div class="flex gap-3 mt-2">
+       <button type="button" id="modal-cancel" class="flex-1 py-2.5 rounded-lg text-sm font-medium transition-all" style="background: #334155; color: #94a3b8;" onmouseover="this.style.background='#475569'" onmouseout="this.style.background='#334155'">Cancel</button> <button type="submit" id="modal-submit" class="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all" style="background: #22d3ee; color: #0f172a;" onmouseover="this.style.background='#67e8f9'" onmouseout="this.style.background='#22d3ee'">Add Employee</button>
+      </div>
+     </form>
+    </div>
+   </div><!-- Alert Modal -->
+   <div id="alert-modal" class="fixed inset-0 z-40 hidden items-center justify-center modal-backdrop">
+    <div class="modal-content rounded-2xl p-6 w-full max-w-md mx-4" style="background: #1e293b; border: 1px solid #334155;">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold" style="color: #f1f5f9;">Send Alert</h2><button id="alert-close" class="p-1 rounded-lg transition-colors" style="color: #64748b;" onmouseover="this.style.color='#f1f5f9'" onmouseout="this.style.color='#64748b'"> <i data-lucide="x" style="width:20px;height:20px;"></i> </button>
+     </div>
+     <p id="alert-target-name" class="text-sm mb-4" style="color: #94a3b8;">Sending alert to: <strong style="color:#22d3ee;"></strong></p>
+     <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap gap-2">
+       <button class="quick-msg px-3 py-1.5 rounded-full text-xs font-medium transition-all" style="background:#334155;color:#94a3b8;" data-msg="Please check your email">📧 Check email</button> <button class="quick-msg px-3 py-1.5 rounded-full text-xs font-medium transition-all" style="background:#334155;color:#94a3b8;" data-msg="Meeting starting now!">📅 Meeting now</button> <button class="quick-msg px-3 py-1.5 rounded-full text-xs font-medium transition-all" style="background:#334155;color:#94a3b8;" data-msg="Call me ASAP">📞 Call me</button> <button class="quick-msg px-3 py-1.5 rounded-full text-xs font-medium transition-all" style="background:#334155;color:#94a3b8;" data-msg="Urgent: Need you right away">🚨 Urgent</button>
+      </div><textarea id="alert-message" rows="3" placeholder="Type your alert message..." class="w-full px-3 py-2.5 rounded-lg text-sm resize-none" style="background: #0f172a; border: 1px solid #334155; color: #f1f5f9;"></textarea> <button id="send-alert-btn" class="w-full py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all" style="background: #fbbf24; color: #0f172a;" onmouseover="this.style.background='#fcd34d'" onmouseout="this.style.background='#fbbf24'"> <i data-lucide="send" style="width:16px;height:16px;"></i> Send Alert </button>
+     </div>
+    </div>
+   </div><!-- Delete Confirm Modal -->
+   <div id="delete-modal" class="fixed inset-0 z-40 hidden items-center justify-center modal-backdrop">
+    <div class="modal-content rounded-2xl p-6 w-full max-w-md mx-4" style="background: #1e293b; border: 1px solid #334155;">
+     <div class="flex items-center gap-3 mb-4">
+      <div class="p-2 rounded-full" style="background: rgba(239,68,68,0.15);">
+       <i data-lucide="alert-triangle" style="width:20px;height:20px;color:#ef4444;"></i>
+      </div>
+      <h2 class="text-lg font-bold" style="color: #f1f5f9;">Remove Employee?</h2>
+     </div>
+     <p id="delete-name" class="text-sm mb-5" style="color: #94a3b8;">This will permanently remove this employee.</p>
+     <div class="flex gap-3">
+      <button id="delete-cancel" class="flex-1 py-2.5 rounded-lg text-sm font-medium transition-all" style="background: #334155; color: #94a3b8;">Cancel</button> <button id="delete-confirm" class="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all" style="background: #ef4444; color: #fff;">Remove</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // State
+    let employees = [];
+    let alertsSentCount = 0;
+    let currentAlertTarget = null;
+    let currentDeleteTarget = null;
+    let currentLoggedInEmployee = null;
+    let notificationsEnabled = false;
+
+    // Use sessionStorage instead of localStorage for temporary data
+    function checkLoginStatus() {
+      const loggedIn = sessionStorage.getItem('currentLoggedInEmployee');
+      if (loggedIn) {
+        currentLoggedInEmployee = JSON.parse(loggedIn);
+        showEmployeeScreen();
+      } else {
+        showLoginScreen();
+      }
+    }
+
+    function showLoginScreen() {
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('manager-screen').classList.add('hidden');
+      document.getElementById('employee-screen').classList.add('hidden');
+      updateEmployeeDropdown();
+    }
+
+    function showManagerScreen() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('manager-screen').classList.remove('hidden');
+      document.getElementById('employee-screen').classList.add('hidden');
+      renderEmployees();
+      updateStats();
+    }
+
+    function showEmployeeScreen() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('manager-screen').classList.add('hidden');
+      document.getElementById('employee-screen').classList.remove('hidden');
+      updateEmployeeDashboard();
+    }
+
+    function updateEmployeeDropdown() {
+      const select = document.getElementById('login-name');
+      select.innerHTML = '<option value="">-- Choose an employee --</option>';
+      employees.forEach(emp => {
+        const opt = document.createElement('option');
+        opt.value = emp.id;
+        opt.textContent = `${emp.name} (${emp.role || 'No role'})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function updateEmployeeDashboard() {
+      if (!currentLoggedInEmployee) return;
+      
+      const emp = employees.find(e => e.id === currentLoggedInEmployee.id);
+      if (!emp) {
+        logout();
+        return;
+      }
+
+      document.getElementById('emp-greeting').textContent = `Welcome back, ${emp.name}!`;
+      document.getElementById('emp-role-display').textContent = emp.role || 'Employee';
+      
+      const alerts = emp.received_alerts || [];
+      document.getElementById('emp-alerts-count').textContent = `${alerts.length} alert${alerts.length !== 1 ? 's' : ''}`;
+      
+      const alertList = document.getElementById('emp-alerts-list');
+      if (alerts.length === 0) {
+        alertList.innerHTML = '<div class="rounded-lg p-4 text-center" style="background: #1e293b; border: 1px solid #334155;"><p class="text-sm" style="color: #64748b;">No alerts yet. Stay tuned!</p></div>';
+      } else {
+        alertList.innerHTML = alerts.map((alert, idx) => {
+          const time = new Date(alert.timestamp).toLocaleString();
+          const senderName = alert.senderName || 'Team Member';
+          return `
+            <div class="rounded-lg p-4" style="background: #1e293b; border: 1px solid #334155;">
+              <div class="flex items-start justify-between">
+                <div class="flex-1">
+                  <p class="text-xs font-bold" style="color: #fbbf24;">FROM: ${senderName.toUpperCase()}</p>
+                  <p class="text-sm mt-1" style="color: #f1f5f9;">${alert.message}</p>
+                  <p class="text-xs mt-2" style="color: #64748b;">${time}</p>
+                </div>
+                <button onclick="dismissAlert(${idx})" class="ml-3 p-1 rounded transition-all" style="background: #334155; color: #64748b;">
+                  <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      updateEmpRecipientDropdown();
+
+      if (notificationsEnabled) {
+        document.getElementById('notif-status').textContent = 'Notifications: On ✓';
+        document.getElementById('notif-status').style.color = '#4ade80';
+        document.getElementById('enable-notif-btn').innerHTML = '✓ Notifications Enabled';
+        document.getElementById('enable-notif-btn').disabled = true;
+      } else {
+        document.getElementById('notif-status').textContent = 'Notifications: Off';
+        document.getElementById('notif-status').style.color = '#94a3b8';
+        document.getElementById('enable-notif-btn').innerHTML = '<i data-lucide="bell-ring" style="width:18px;height:18px;"></i> Enable Browser Notifications';
+        document.getElementById('enable-notif-btn').disabled = false;
+      }
+    }
+
+    function updateEmpRecipientDropdown() {
+      if (!currentLoggedInEmployee) return;
+      const select = document.getElementById('emp-send-to');
+      select.innerHTML = '<option value="">-- Choose a team member --</option>';
+      employees.forEach(emp => {
+        if (emp.id !== currentLoggedInEmployee.id) {
+          const opt = document.createElement('option');
+          opt.value = emp.id;
+          opt.textContent = `${emp.name} (${emp.role || 'No role'})`;
+          select.appendChild(opt);
+        }
+      });
+    }
+
+    function logout() {
+      sessionStorage.removeItem('currentLoggedInEmployee');
+      currentLoggedInEmployee = null;
+      showLoginScreen();
+    }
+
+    function dismissAlert(idx) {
+      if (!currentLoggedInEmployee) return;
+      const emp = employees.find(e => e.id === currentLoggedInEmployee.id);
+      if (emp && emp.received_alerts) {
+        emp.received_alerts.splice(idx, 1);
+        updateEmployeeDashboard();
+      }
+    }
+
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('Your browser does not support notifications', 'error');
+        return;
+      }
+
+      if (Notification.permission === 'granted') {
+        notificationsEnabled = true;
+        showToast('Notifications already enabled!', 'success');
+        updateEmployeeDashboard();
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        showToast('Notification permission is blocked. Please enable in browser settings.', 'error');
+        return;
+      }
+
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+          notificationsEnabled = true;
+          showToast('✓ Notifications enabled! You will receive alerts.', 'success');
+          updateEmployeeDashboard();
+        } else if (permission === 'denied') {
+          showToast('Notification permission denied', 'error');
+        }
+      } catch (err) {
+        showToast('Could not request notification permission', 'error');
+      }
+    }
+
+    function sendBrowserNotification(title, options = {}) {
+      if (Notification.permission === 'granted') {
+        new Notification(title, {
+          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="%2322d3ee"/><path d="M12 6v6l4 2" stroke="white" stroke-width="2" fill="none"/></svg>',
+          badge: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="%2322d3ee"/></svg>',
+          ...options
+        });
+      }
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      // Load sample employees
+      employees = [
+        {id: 'emp_1', name: 'Alice Johnson', role: 'Marketing Manager', phone: '+1 (555) 123-4567', status: 'online', received_alerts: [], last_alert: '', alert_message: ''},
+        {id: 'emp_2', name: 'Bob Smith', role: 'Product Lead', phone: '+1 (555) 234-5678', status: 'away', received_alerts: [], last_alert: '', alert_message: ''},
+        {id: 'emp_3', name: 'Carol White', role: 'Designer', phone: '+1 (555) 345-6789', status: 'online', received_alerts: [], last_alert: '', alert_message: ''},
+        {id: 'emp_4', name: 'David Brown', role: 'Developer', phone: '+1 (555) 456-7890', status: 'offline', received_alerts: [], last_alert: '', alert_message: ''}
+      ];
+
+      checkLoginStatus();
+      updateStats();
+
+      // Login form
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const empId = document.getElementById('login-name').value;
+        if (!empId) {
+          showToast('Please select an employee', 'error');
+          return;
+        }
+        const emp = employees.find(e => e.id === empId);
+        if (emp) {
+          currentLoggedInEmployee = emp;
+          sessionStorage.setItem('currentLoggedInEmployee', JSON.stringify(emp));
+          showEmployeeScreen();
+        }
+      });
+
+      // Manager login button
+      document.getElementById('manager-login-btn').addEventListener('click', () => {
+        document.getElementById('manager-passcode-modal').classList.remove('hidden');
+        document.getElementById('manager-passcode-modal').classList.add('flex');
+        document.getElementById('passcode-input').focus();
+      });
+
+      // Passcode form
+      document.getElementById('passcode-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const passcode = document.getElementById('passcode-input').value;
+        
+        if (passcode === 'AdminRally') {
+          showToast('✓ Manager access granted!', 'success');
+          document.getElementById('manager-passcode-modal').classList.add('hidden');
+          document.getElementById('manager-passcode-modal').classList.remove('flex');
+          document.getElementById('passcode-input').value = '';
+          showManagerScreen();
+        } else {
+          showToast('❌ Incorrect passcode', 'error');
+          document.getElementById('passcode-input').value = '';
+          document.getElementById('passcode-input').focus();
+        }
+      });
+
+      // Close passcode modal
+      document.getElementById('passcode-close').addEventListener('click', () => {
+        document.getElementById('manager-passcode-modal').classList.add('hidden');
+        document.getElementById('manager-passcode-modal').classList.remove('flex');
+        document.getElementById('passcode-input').value = '';
+      });
+
+      // Logout buttons
+      document.getElementById('logout-btn').addEventListener('click', logout);
+      document.getElementById('logout-manager-btn').addEventListener('click', () => {
+        showLoginScreen();
+      });
+
+      // Enable notifications button
+      document.getElementById('enable-notif-btn').addEventListener('click', requestNotificationPermission);
+
+      // Employee send alert button
+      document.getElementById('emp-send-btn').addEventListener('click', async () => {
+        const recipientId = document.getElementById('emp-send-to').value;
+        const message = document.getElementById('emp-send-msg').value.trim();
+        
+        if (!recipientId) {
+          showToast('Please select a team member', 'error');
+          return;
+        }
+        if (!message) {
+          showToast('Please type a message', 'error');
+          return;
+        }
+
+        const btn = document.getElementById('emp-send-btn');
+        btn.innerHTML = '<span>Sending...</span>';
+        btn.disabled = true;
+
+        const recipient = employees.find(e => e.id === recipientId);
+        const sender = currentLoggedInEmployee;
+
+        if (recipient) {
+          if (!recipient.received_alerts) {
+            recipient.received_alerts = [];
+          }
+          recipient.received_alerts.push({
+            message: message,
+            timestamp: new Date().toISOString(),
+            senderName: sender.name
+          });
+        }
+
+        showToast(`Alert sent to ${recipient.name}!`, 'success');
+        document.getElementById('emp-send-msg').value = '';
+        document.getElementById('emp-send-to').value = '';
+        
+        btn.innerHTML = '<i data-lucide="send" style="width:16px;height:16px;"></i> Send Alert';
+        btn.disabled = false;
+        lucide.createIcons();
+      });
+
+      // Add Employee button
+      document.getElementById('add-btn').addEventListener('click', () => {
+        document.getElementById('modal-title').textContent = 'Add Employee';
+        document.getElementById('modal-submit').textContent = 'Add Employee';
+        document.getElementById('emp-edit-id').value = '';
+        openModal();
+      });
+
+      // Modal close buttons
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+      // Employee form submit
+      document.getElementById('employee-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('modal-submit');
+        btn.textContent = 'Saving...';
+        btn.disabled = true;
+
+        const editId = document.getElementById('emp-edit-id').value;
+        const data = {
+          id: editId || 'emp_' + Date.now(),
+          name: document.getElementById('emp-name').value.trim(),
+          role: document.getElementById('emp-role').value.trim(),
+          phone: document.getElementById('emp-phone').value.trim(),
+          status: document.getElementById('emp-status').value,
+          received_alerts: [],
+          last_alert: '',
+          alert_message: ''
+        };
+
+        if (editId) {
+          const index = employees.findIndex(e => e.id === editId);
+          if (index !== -1) {
+            const existingAlerts = employees[index].received_alerts || [];
+            employees[index] = { ...employees[index], ...data, received_alerts: existingAlerts };
+          }
+        } else {
+          if (employees.length >= 999) {
+            showToast('Maximum of 999 employees reached. Remove some first.', 'error');
+            btn.textContent = 'Add Employee';
+            btn.disabled = false;
+            return;
+          }
+          employees.push(data);
+        }
+
+        renderEmployees();
+        updateStats();
+        updateEmployeeDropdown();
+        showToast(editId ? 'Employee updated!' : 'Employee added!', 'success');
+        btn.textContent = editId ? 'Save Changes' : 'Add Employee';
+        btn.disabled = false;
+        closeModal();
+      });
+
+      // Alert Modal
+      document.getElementById('alert-close').addEventListener('click', () => {
+        document.getElementById('alert-modal').classList.add('hidden');
+        document.getElementById('alert-modal').classList.remove('flex');
+      });
+
+      document.querySelectorAll('.quick-msg').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('alert-message').value = btn.dataset.msg;
+        });
+      });
+
+      document.getElementById('send-alert-btn').addEventListener('click', async () => {
+        if (!currentAlertTarget) return;
+        const msg = document.getElementById('alert-message').value.trim();
+        if (!msg) { showToast('Please type a message first', 'error'); return; }
+
+        const btn = document.getElementById('send-alert-btn');
+        btn.innerHTML = '<span>Sending...</span>';
+        btn.disabled = true;
+
+        const index = employees.findIndex(e => e.id === currentAlertTarget.id);
+        if (index !== -1) {
+          employees[index].last_alert = new Date().toISOString();
+          employees[index].alert_message = msg;
+          if (!employees[index].received_alerts) {
+            employees[index].received_alerts = [];
+          }
+          employees[index].received_alerts.push({
+            message: msg,
+            timestamp: new Date().toISOString()
+          });
+        }
+
+        alertsSentCount++;
+        updateStats();
+        showNotification(currentAlertTarget.name, msg);
+        showToast(`Alert sent to ${currentAlertTarget.name}!`, 'success');
+
+        btn.innerHTML = '<i data-lucide="send" style="width:16px;height:16px;"></i> Send Alert';
+        btn.disabled = false;
+        lucide.createIcons();
+        document.getElementById('alert-modal').classList.add('hidden');
+        document.getElementById('alert-modal').classList.remove('flex');
+        renderEmployees();
+      });
+
+      // Broadcast
+      document.getElementById('broadcast-btn').addEventListener('click', async () => {
+        const msg = document.getElementById('broadcast-input').value.trim();
+        if (!msg) { showToast('Type a broadcast message first', 'error'); return; }
+        if (employees.length === 0) { showToast('No employees to broadcast to', 'error'); return; }
+
+        const btn = document.getElementById('broadcast-btn');
+        btn.textContent = 'Sending...';
+        btn.disabled = true;
+
+        for (const emp of employees) {
+          emp.last_alert = new Date().toISOString();
+          emp.alert_message = `[BROADCAST] ${msg}`;
+          if (!emp.received_alerts) emp.received_alerts = [];
+          emp.received_alerts.push({
+            message: `[BROADCAST] ${msg}`,
+            timestamp: new Date().toISOString()
+          });
+        }
+
+        alertsSentCount += employees.length;
+        updateStats();
+        showNotification('All Employees', msg);
+        showToast(`Broadcast sent to ${employees.length} employees!`, 'success');
+
+        btn.textContent = 'Send to All';
+        btn.disabled = false;
+        document.getElementById('broadcast-input').value = '';
+        renderEmployees();
+      });
+
+      // Delete Modal
+      document.getElementById('delete-cancel').addEventListener('click', () => {
+        document.getElementById('delete-modal').classList.add('hidden');
+        document.getElementById('delete-modal').classList.remove('flex');
+      });
+
+      document.getElementById('delete-confirm').addEventListener('click', async () => {
+        if (!currentDeleteTarget) return;
+        const btn = document.getElementById('delete-confirm');
+        btn.textContent = 'Removing...';
+        btn.disabled = true;
+
+        const index = employees.findIndex(e => e.id === currentDeleteTarget.id);
+        if (index !== -1) {
+          employees.splice(index, 1);
+          renderEmployees();
+          updateStats();
+          showToast(`${currentDeleteTarget.name} removed`, 'success');
+        } else {
+          showToast('Failed to remove employee', 'error');
+        }
+
+        btn.textContent = 'Remove';
+        btn.disabled = false;
+        document.getElementById('delete-modal').classList.add('hidden');
+        document.getElementById('delete-modal').classList.remove('flex');
+      });
+
+      // Rendering
+      function renderEmployees() {
+        const grid = document.getElementById('employee-grid');
+        const empty = document.getElementById('empty-state');
+        const existingCards = new Map([...grid.children].map(el => [el.dataset.empId, el]));
+
+        if (employees.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          empty.classList.add('flex');
+          return;
+        }
+
+        empty.classList.add('hidden');
+        empty.classList.remove('flex');
+
+        const currentIds = new Set(employees.map(e => e.id));
+
+        // Remove deleted
+        existingCards.forEach((el, id) => {
+          if (!currentIds.has(id)) el.remove();
+        });
+
+        employees.forEach(emp => {
+          const existing = existingCards.get(emp.id);
+          if (existing) {
+            updateCard(existing, emp);
+          } else {
+            const card = createCard(emp);
+            grid.appendChild(card);
+          }
+        });
+
+        lucide.createIcons();
+      }
+
+      function statusColor(s) {
+        return s === 'online' ? '#4ade80' : s === 'away' ? '#fbbf24' : '#64748b';
+      }
+
+      function statusLabel(s) {
+        return s === 'online' ? 'Online' : s === 'away' ? 'Away' : 'Offline';
+      }
+
+      function getInitials(name) {
+        return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      }
+
+      function createCard(emp) {
+        const div = document.createElement('div');
+        div.className = 'card-hover rounded-xl p-4 slide-in';
+        div.dataset.empId = emp.id;
+        div.style.background = '#1e293b';
+        div.style.border = '1px solid #334155';
+        div.innerHTML = cardHTML(emp);
+        attachCardEvents(div, emp);
+        return div;
+      }
+
+      function updateCard(div, emp) {
+        div.innerHTML = cardHTML(emp);
+        attachCardEvents(div, emp);
+      }
+
+      function cardHTML(emp) {
+        const sc = statusColor(emp.status);
+        const sl = statusLabel(emp.status);
+        const initials = getInitials(emp.name);
+        const lastAlert = emp.last_alert ? `<span class="text-xs" style="color:#64748b;">Last: ${new Date(emp.last_alert).toLocaleString()}</span>` : '';
+        const alertMsg = emp.alert_message ? `<div class="mt-2 px-3 py-2 rounded-lg text-xs" style="background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.2);color:#fbbf24;">💬 ${emp.alert_message}</div>` : '';
+
+        return `
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="relative">
+                <div class="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold" style="background:linear-gradient(135deg,#334155,#475569);color:#f1f5f9;">${initials}</div>
+                <div class="absolute -bottom-0.5 -right-0.5 status-dot" style="background:${sc};border:2px solid #1e293b;"></div>
+              </div>
+              <div>
+                <p class="emp-name font-semibold text-sm" style="color:#f1f5f9;">${emp.name}</p>
+                <p class="text-xs" style="color:#64748b;">${emp.role || 'No role'}</p>
+              </div>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full font-medium" style="background:${sc}20;color:${sc};">${sl}</span>
+          </div>
+          ${emp.phone ? `<div class="flex items-center gap-2 mb-2"><i data-lucide="phone" style="width:13px;height:13px;color:#64748b;"></i><span class="text-xs" style="color:#94a3b8;">${emp.phone}</span></div>` : ''}
+          ${lastAlert}
+          ${alertMsg}
+          <div class="flex gap-2 mt-3 pt-3" style="border-top:1px solid #334155;">
+            <button class="alert-btn flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all" style="background:#fbbf24;color:#0f172a;">
+              <i data-lucide="bell" style="width:14px;height:14px;"></i> Alert
+            </button>
+            <button class="call-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all" style="background:#334155;color:#94a3b8;">
+              <i data-lucide="phone" style="width:14px;height:14px;"></i> Call
+            </button>
+            <button class="edit-btn p-2 rounded-lg transition-all" style="background:#334155;color:#94a3b8;">
+              <i data-lucide="edit" style="width:14px;height:14px;"></i>
+            </button>
+            <button class="del-btn p-2 rounded-lg transition-all" style="background:#334155;color:#ef4444;">
+              <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+            </button>
+          </div>
+        `;
+      }
+
+      function attachCardEvents(div, emp) {
+        div.querySelector('.alert-btn').addEventListener('click', () => openAlertModal(emp));
+        div.querySelector('.call-btn').addEventListener('click', () => simulateCall(emp));
+        div.querySelector('.edit-btn').addEventListener('click', () => openEditModal(emp));
+        div.querySelector('.del-btn').addEventListener('click', () => openDeleteModal(emp));
+      }
+
+      function updateStats() {
+        document.getElementById('stat-total').textContent = `${employees.length} employee${employees.length !== 1 ? 's' : ''}`;
+        document.getElementById('stat-online').textContent = `${employees.filter(e => e.status === 'online').length} online`;
+        document.getElementById('stat-alerts').textContent = `${alertsSentCount} alerts sent`;
+      }
+
+      function openModal() {
+        const m = document.getElementById('modal-overlay');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeModal() {
+        const m = document.getElementById('modal-overlay');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        document.getElementById('employee-form').reset();
+        document.getElementById('emp-edit-id').value = '';
+      }
+
+      function openEditModal(emp) {
+        document.getElementById('modal-title').textContent = 'Edit Employee';
+        document.getElementById('modal-submit').textContent = 'Save Changes';
+        document.getElementById('emp-name').value = emp.name;
+        document.getElementById('emp-role').value = emp.role || '';
+        document.getElementById('emp-phone').value = emp.phone || '';
+        document.getElementById('emp-status').value = emp.status || 'online';
+        document.getElementById('emp-edit-id').value = emp.id;
+        openModal();
+      }
+
+      function openAlertModal(emp) {
+        currentAlertTarget = emp;
+        document.getElementById('alert-target-name').innerHTML = `Sending alert to: <strong style="color:#22d3ee;">${emp.name}</strong>`;
+        document.getElementById('alert-message').value = '';
+        const m = document.getElementById('alert-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function openDeleteModal(emp) {
+        currentDeleteTarget = emp;
+        document.getElementById('delete-name').textContent = `This will permanently remove ${emp.name}.`;
+        const m = document.getElementById('delete-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function simulateCall(emp) {
+        if (emp.phone) {
+          showNotification(emp.name, `Calling ${emp.phone}...`);
+          showToast(`Initiating call to ${emp.name}`, 'success');
+        } else {
+          showToast(`${emp.name} has no phone number`, 'error');
+        }
+      }
+
+      function showNotification(name, message) {
+        const area = document.getElementById('toast-area');
+        const notif = document.createElement('div');
+        notif.className = 'notif-pop pointer-events-auto rounded-xl p-4 flex items-start gap-3 cursor-pointer';
+        notif.style.cssText = 'background:#1e293b;border:1px solid #334155;box-shadow:0 20px 40px rgba(0,0,0,0.4);';
+        notif.innerHTML = `
+          <div class="relative shrink-0 mt-0.5">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background:#22d3ee20;">
+              <i data-lucide="bell" style="width:16px;height:16px;color:#22d3ee;"></i>
+            </div>
+            <div class="absolute -top-1 -right-1 w-3 h-3 rounded-full pulse-ring" style="background:#22d3ee;"></div>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold" style="color:#f1f5f9;">Alert → ${name}</p>
+            <p class="text-xs mt-0.5 truncate" style="color:#94a3b8;">${message}</p>
+          </div>
+        `;
+        notif.addEventListener('click', () => {
+          notif.classList.remove('notif-pop');
+          notif.classList.add('notif-exit');
+          setTimeout(() => notif.remove(), 300);
+        });
+        area.appendChild(notif);
+        lucide.createIcons();
+        setTimeout(() => {
+          if (notif.parentNode) {
+            notif.classList.remove('notif-pop');
+            notif.classList.add('notif-exit');
+            setTimeout(() => notif.remove(), 300);
+          }
+        }, 4000);
+      }
+
+      function showToast(msg, type) {
+        const area = document.getElementById('toast-area');
+        const toast = document.createElement('div');
+        const bg = type === 'success' ? '#065f46' : '#7f1d1d';
+        const border = type === 'success' ? '#059669' : '#dc2626';
+        toast.className = 'notif-pop pointer-events-auto rounded-lg px-4 py-3';
+        toast.style.cssText = `background:${bg};border:1px solid ${border};`;
+        toast.innerHTML = `<p class="text-xs font-medium" style="color:#f1f5f9;">${msg}</p>`;
+        area.appendChild(toast);
+        setTimeout(() => {
+          if (toast.parentNode) {
+            toast.classList.remove('notif-pop');
+            toast.classList.add('notif-exit');
+            setTimeout(() => toast.remove(), 300);
+          }
+        }, 3000);
+      }
+
+      lucide.createIcons();
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e08e99473e590b3',t:'MTc3NDIyMTQ3NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
